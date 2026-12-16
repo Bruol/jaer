@@ -3,7 +3,7 @@
 from concurrent.futures import ThreadPoolExecutor
 from hashlib import sha256
 from pathlib import Path
-from urllib.request import urlopen
+import subprocess
 
 HERE = Path(__file__).resolve().parent
 LIB = HERE.parents[1] / "lib"
@@ -19,12 +19,13 @@ def fetch(line):
         return
     urls = [url.replace(CENTRAL, mirror) for mirror in MIRRORS] if url.startswith(CENTRAL) else [url]
     for candidate in urls:
-        try:
-            with urlopen(candidate, timeout=90) as response:
-                data = response.read()
-        except OSError as exc:
-            print(f"{candidate}: {exc}")
+        result = subprocess.run(
+            ["curl", "-fsSL", "--max-time", "120", "--retry", "2", candidate],
+            stdout=subprocess.PIPE,
+        )
+        if result.returncode:
             continue
+        data = result.stdout
         if sha256(data).hexdigest() != digest:
             raise ValueError(f"SHA-256 mismatch for {candidate}")
         path.write_bytes(data)
