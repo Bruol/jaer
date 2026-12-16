@@ -1,30 +1,29 @@
-"""Build a self-contained Apple Silicon wheel from an Ant checkout."""
+"""Build jaer wheels from one Java compilation and the checked-in JNI libraries."""
 
-import os
+import argparse
 from pathlib import Path
-import platform
 import shutil
 import subprocess
 import tempfile
-import tomllib
 
 PROJECT = Path(__file__).resolve().parents[1]
 ROOT = PROJECT.parent
-MODULES = ("java.desktop,java.management,java.naming,java.sql,java.net.http,"
-           "jdk.unsupported,jdk.zipfs,jdk.charsets,jdk.crypto.ec")
-# USBTransferThread 0.9.6 and commons-lang3 3.8 are legacy copies in jars/.
-JARS = ("USBTransferThread-0.9.9", "jogamp-fat", "usb4java-1.3.1",
-        "libusb4java-1.3.1-darwin-aarch64")
+VERSION = "0.2.0"
+# The Linux JNI binaries require GLIBC_2.34. Both Mach-O binaries target macOS 26.
+TARGETS = {
+    "manylinux_2_34_x86_64": "linux-x86-64",
+    "manylinux_2_34_aarch64": "linux-aarch64",
+    "macosx_26_0_arm64": "darwin-aarch64",
+    "macosx_26_0_x86_64": "darwin-x86-64",
+    "win_amd64": "win32-x86-64",
+}
+JARS = ("USBTransferThread-0.9.9", "jogamp-fat", "usb4java-1.3.1")
 LIBS = ("bag-reader-java", "commons-lang3", "commons-io", "commons-math3", "commons-text",
         "commons-compress", "flatbuffers-java", "gson", "lz4-java", "zstd-jni",
         "slf4j-api", "slf4j-simple", "swing-layout", "beansbinding")
 
 
-def build(stage):
-    if platform.system() != "Darwin" or platform.machine() != "arm64":
-        raise SystemExit("The bundled wheel currently targets Apple Silicon macOS")
-    java = Path(os.environ["JAVA_HOME"]) / "bin"
-    subprocess.run(["ant", "compile"], cwd=ROOT, check=True)
+def prepare(stage):
     package = stage / "jaer"
     package.mkdir()
     shutil.copy2(PROJECT / "src/pyjaer/headless.py", package)
@@ -33,16 +32,7 @@ def build(stage):
     )
     native = package / "_native"
     native.mkdir()
-    runtime = native / "runtime"
-    subprocess.run([java / "jlink", "--add-modules", MODULES, "--strip-debug",
-                    "--no-header-files", "--no-man-pages", "--compress=zip-6",
-                    "--output", runtime], check=True)
-    for dylib in runtime.rglob("*.dylib"):
-        deps = subprocess.check_output(["otool", "-L", dylib], text=True)
-        for dep in deps.splitlines()[1:]:
-            if not dep.strip().startswith(("@", "/usr/lib/", "/System/Library/")):
-                raise SystemExit(f"Nonportable runtime dependency {dep}. Use Temurin 25.")
-    subprocess.run([java / "jar", "--create", "--file", native / "jaer.jar",
+    subprocess.run(["jar", "--create", "--file", native / "jaer.jar",
                     "-C", ROOT / "build/classes", "."], check=True)
     for name in JARS:
         shutil.copy2(ROOT / "jars" / f"{name}.jar", native)
@@ -51,40 +41,34 @@ def build(stage):
         shutil.copy2(jar, native)
     shutil.copy2(ROOT / "COPYING", stage)
     shutil.copy2(PROJECT / "HEADLESS.md", stage)
-    project = tomllib.loads((PROJECT / "pyproject.toml").read_text())["project"]
-    deps = project["dependencies"] + project["optional-dependencies"]["headless"]
-    # Build in isolation. Keep the normal lightweight desktop wheel unchanged.
+    shutil.copy2(PROJECT / "packaging/wheel_setup.py", stage / "setup.py")
+    shutil.copy2(PROJECT / "pyproject.toml", stage / "desktop.toml")
     (stage / "pyproject.toml").write_text(
         '[build-system]\nrequires = ["setuptools>=77"]\nbuild-backend = "setuptools.build_meta"\n'
     )
-    (stage / "setup.py").write_text(f"""
-from pathlib import Path
-from setuptools import setup
-from setuptools.command.bdist_wheel import bdist_wheel
 
-class NativeWheel(bdist_wheel):
-    def finalize_options(self):
-        super().finalize_options()
-        self.root_is_pure = False
 
-    def get_tag(self):
-        # The bundled usb4java dylib targets macOS 26.
-        return "py3", "none", "macosx_26_0_arm64"
-
-setup(name="jaer", version="{project['version']}",
-      url="https://github.com/Bruol/jaer/tree/headless-python",
-      project_urls={{"Upstream": "https://github.com/SensorsINI/jaer"}},
-      description="Headless jAER with a private Java runtime for Apple Silicon",
-      long_description=Path("HEADLESS.md").read_text(), long_description_content_type="text/markdown",
-      packages=["jaer"], package_data={{"jaer": ["_native/**/*", "_native/*"]}},
-      install_requires={deps!r}, python_requires={project['requires-python']!r},
-      entry_points={{"console_scripts": ["jaer=jaer.headless:main"]}},
-      cmdclass={{"bdist_wheel": NativeWheel}})
-""")
-    subprocess.run(["uv", "build", "--wheel", "--out-dir", PROJECT / "dist"],
-                   cwd=stage, check=True)
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--target", choices=TARGETS, help="default: build every target")
+    parser.add_argument("--tag", help="require the release tag to match the package version")
+    args = parser.parse_args()
+    if args.tag and args.tag != f"jaer-v{VERSION}":
+        parser.error(f"expected jaer-v{VERSION}")
+    subprocess.run(["ant", "compile"], cwd=ROOT, check=True)
+    with tempfile.TemporaryDirectory() as tmp:
+        base = Path(tmp) / "base"
+        base.mkdir()
+        prepare(base)
+        for tag in [args.target] if args.target else TARGETS:
+            stage = Path(tmp) / tag
+            shutil.copytree(base, stage)
+            driver = ROOT / "jars" / f"libusb4java-1.3.1-{TARGETS[tag]}.jar"
+            shutil.copy2(driver, stage / "jaer/_native")
+            (stage / "target.txt").write_text(f"{VERSION} {tag}")
+            subprocess.run(["uv", "build", "--wheel", "--out-dir", PROJECT / "dist"],
+                           cwd=stage, check=True)
 
 
 if __name__ == "__main__":
-    with tempfile.TemporaryDirectory() as tmp:
-        build(Path(tmp))
+    main()

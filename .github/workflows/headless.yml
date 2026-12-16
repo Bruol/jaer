@@ -1,0 +1,89 @@
+name: Headless Python wheels
+
+on:
+  push:
+    branches: [headless-python]
+    tags: ['jaer-v*']
+  pull_request:
+    paths:
+      - 'pyjaer/**'
+      - 'src/net/sf/jaer/headless/**'
+      - '.github/workflows/headless.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    if: github.event_name != 'pull_request' || github.head_ref != 'headless-python' || github.event.pull_request.head.repo.full_name != github.repository
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: astral-sh/setup-uv@v7
+      - uses: actions/cache@v4
+        with:
+          path: ivy/
+          key: jaer-ivy-${{ hashFiles('ivy.xml', 'ivysettings.xml') }}
+      - name: Build and validate platform wheels
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y ant
+          args=()
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then args+=(--tag "$GITHUB_REF_NAME"); fi
+          uv run --no-project --python 3.12 pyjaer/packaging/bundle.py "${args[@]}"
+          uvx twine check --strict pyjaer/dist/*.whl
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wheels
+          path: pyjaer/dist/*.whl
+          if-no-files-found: error
+          compression-level: 0
+
+  test:
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, ubuntu-24.04-arm, windows-2022, windows-2025, macos-26, macos-26-intel]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: pyjaer
+      - uses: astral-sh/setup-uv@v7
+      - uses: actions/download-artifact@v5
+        with:
+          name: wheels
+          path: wheels
+      - name: Install and test the matching wheel
+        shell: bash
+        run: |
+          uv venv --python 3.12
+          uv pip install --find-links wheels --no-index --no-deps jaer
+          uv pip install 'jdk4py>=25.0.5.1,<26' 'JPype1>=1.6' numpy
+          uv pip check
+          uv run --no-project --no-sync jaer setup
+          uv run --no-project --no-sync jaer devices
+          uv run --no-project --no-sync python pyjaer/packaging/check_wheel.py
+
+  publish:
+    if: github.repository == 'Bruol/jaer' && github.ref_type == 'tag' && startsWith(github.ref_name, 'jaer-v')
+    needs: test
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: astral-sh/setup-uv@v7
+      - uses: actions/download-artifact@v5
+        with:
+          name: wheels
+          path: wheels
+      - name: Publish tested wheels to PyPI
+        env:
+          UV_PUBLISH_TOKEN: ${{ secrets.JAER_PYPI_TOKEN }}
+        run: uv publish --trusted-publishing never --check-url https://pypi.org/simple/ wheels/*.whl

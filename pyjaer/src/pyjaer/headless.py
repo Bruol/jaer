@@ -4,6 +4,7 @@ import argparse
 import math
 import os
 from pathlib import Path
+import sys
 import time
 
 import numpy as np
@@ -21,7 +22,13 @@ def _backend():
         bundle = Path(__file__).resolve().parent / "_native"
         jvm = None
         if bundle.is_dir():
-            jvm = str(bundle / "runtime/lib/server/libjvm.dylib")
+            from jdk4py import JAVA_HOME
+
+            if sys.platform == "win32":
+                jvm = str(JAVA_HOME / "bin/server/jvm.dll")
+            else:
+                library = "libjvm.dylib" if sys.platform == "darwin" else "libjvm.so"
+                jvm = str(JAVA_HOME / "lib/server" / library)
             classpath = sorted(bundle.glob("*.jar"))
         else:
             root = Path(os.environ.get("JAER_HOME", Path(__file__).resolve().parents[3]))
@@ -97,9 +104,25 @@ class Camera:
         self.close()
 
 
+def _setup():
+    """Print device-specific guidance without modifying host USB permissions."""
+    if sys.platform.startswith("linux"):
+        print('Save the following rule in /etc/udev/rules.d/70-jaer.rules for a local desktop session:')
+        print('SUBSYSTEM=="usb", ATTR{idVendor}=="152a", ATTR{idProduct}=="8419", TAG+="uaccess"')
+        print("Run sudo udevadm control --reload-rules and reconnect the camera. "
+              "On a server use a dedicated group and MODE=\"0660\" instead of uaccess.")
+    elif sys.platform == "win32":
+        print("In Device Manager, check that the DVXplorer (USB 152A:8419) uses WinUSB. "
+              "If it has no driver, use Zadig to install WinUSB for that device only.")
+    else:
+        print("No USB driver installation is needed on macOS.")
+    print("Close other camera applications, then run jaer devices and jaer stats.")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
+    commands.add_parser("setup", help="show USB permission and driver instructions")
     commands.add_parser("devices", help="list DVXplorer devices")
     info = commands.add_parser("info", help="decode and count DVXplorer AEDAT4 events")
     info.add_argument("path", type=Path)
@@ -111,6 +134,8 @@ def main():
             sub.add_argument("output", type=Path, help="new AEDAT4 file")
     args = parser.parse_args()
     try:
+        if args.command == "setup":
+            return _setup()
         if args.command == "info":
             print(f"{sum(batch.size for batch in replay(args.path))} events")
             return

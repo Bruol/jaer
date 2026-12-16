@@ -2,13 +2,15 @@
 
 An independent headless package based on [SensorsINI/jAER](https://github.com/SensorsINI/jaer).
 Use the Java USB driver and AEDAT4 codec from Python or the shell.
-The bundled wheel supports **Apple Silicon with macOS 26 or newer**.
-It includes a private Temurin Java runtime. uv resolves NumPy and JPype
-automatically. No viewer, system Java or source checkout required.
+Supported platforms are Windows 10 and 11 x64, Linux x86-64 and ARM64
+(glibc 2.34+), and macOS 26+ on Apple Silicon and Intel. Windows ARM and
+Alpine Linux are unsupported. uv installs a Java 25 runtime via jdk4py,
+NumPy and JPype automatically. No viewer, system Java or checkout required.
 
 ## Run with uvx
 
 ```sh
+uvx jaer setup
 uvx jaer devices
 uvx jaer stats --seconds 2
 uvx jaer record capture.aedat4 --seconds 10
@@ -18,14 +20,24 @@ uvx jaer info capture.aedat4
 Install with `uv add jaer` or `python -m pip install jaer`. The standalone
 package imports as `jaer` and can coexist with upstream `pyjaer`.
 
-### Build the wheel
+The setup command prints instructions without changing the system. On Windows
+check the camera's WinUSB driver. On Linux grant the user access to USB
+152a:8419 using udev. Containers also need the device passed through.
+Playback needs no USB hardware.
 
-From the repository root on Apple Silicon, set `JAVA_HOME` to a Temurin 25
-JDK. With Ant, uv and the Xcode command line tools installed, run
-`uv run --no-project --python 3.12 pyjaer/packaging/bundle.py`.
-The builder runs Ant, creates a runtime with jlink, checks native dependencies
-and writes one platform wheel to `pyjaer/dist/`. The build needs network
-access for Java and Python dependencies. No JDK or checkout is needed to run it.
+### Build and release
+
+Use JDK 25, Ant, uv and Python 3.11+ on the build machine. From the repository
+root run `uv run --no-project --python 3.12 pyjaer/packaging/bundle.py`.
+This compiles Java once and builds five platform wheels in `pyjaer/dist/`.
+Use `--target win_amd64` to build just one. The Python package version is
+independent of the desktop control package.
+
+GitHub Actions tests installed wheels on Windows Server 2022 and 2025,
+Linux x64 and ARM64, and both Mac architectures. To publish, update
+`VERSION` in the builder and push a matching `jaer-vX.Y.Z` tag.
+Only the publish job uses the project-scoped `JAER_PYPI_TOKEN` secret.
+Do not commit credentials or wheel files.
 
 ## Development with the upstream Python package
 
