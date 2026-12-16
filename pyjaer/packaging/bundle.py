@@ -9,7 +9,7 @@ import sys
 
 PROJECT = Path(__file__).resolve().parents[1]
 ROOT = PROJECT.parent
-VERSION = "0.2.0"
+VERSION = "0.3.0"
 # The Linux JNI binaries require GLIBC_2.34. Both Mach-O binaries target macOS 26.
 TARGETS = {
     "manylinux_2_34_x86_64": "linux-x86-64",
@@ -28,8 +28,10 @@ def prepare(stage):
     package = stage / "jaer"
     package.mkdir()
     shutil.copy2(PROJECT / "src/pyjaer/headless.py", package)
+    shutil.copy2(PROJECT / "src/pyjaer/preview.py", package)
     (package / "__init__.py").write_text(
         "from .headless import Camera, EVENT_DTYPE, devices, replay\n"
+        "from .preview import preview\n"
     )
     native = package / "_native"
     native.mkdir()

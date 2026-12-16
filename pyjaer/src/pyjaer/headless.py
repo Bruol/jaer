@@ -132,6 +132,19 @@ def main():
         sub.add_argument("--seconds", type=float, default=5)
         if name == "record":
             sub.add_argument("output", type=Path, help="new AEDAT4 file")
+    view = commands.add_parser("preview", help="live browser preview for a camera or AEDAT4 file")
+    view.add_argument("file", nargs="?", type=Path, help="optional AEDAT4 file to replay")
+    view.add_argument("--device", type=int, default=0, help="DVXplorer camera index")
+    view.add_argument("--record", type=Path, help="also save live capture to a new AEDAT4 file")
+    view.add_argument("--fps", type=float, default=30.0, help="target display frame rate")
+    view.add_argument("--decay", type=float, default=0.0, help="per-frame trail decay in [0, 1)")
+    view.add_argument("--contrast", type=float, default=1.0, help="events for full intensity")
+    view.add_argument("--speed", type=float, default=1.0, help="file replay speed multiplier")
+    view.add_argument("--once", action="store_true", help="stop after one pass on file replay")
+    view.add_argument("--host", default="127.0.0.1", help="bind address")
+    view.add_argument("--port", type=int, default=0, help="bind port (0 picks a free port)")
+    view.add_argument("--no-open", action="store_true", help="do not open a browser automatically")
+    view.add_argument("--seconds", type=float, help="optional duration limit before exiting")
     args = parser.parse_args()
     try:
         if args.command == "setup":
@@ -142,6 +155,24 @@ def main():
         if args.command == "devices":
             for index, name in enumerate(devices()):
                 print(index, name)
+            return
+        if args.command == "preview":
+            from .preview import preview as run_preview
+
+            run_preview(
+                args.file,
+                device=args.device,
+                record=args.record,
+                fps=args.fps,
+                decay=args.decay,
+                contrast=args.contrast,
+                speed=args.speed,
+                loop=not args.once,
+                host=args.host,
+                port=args.port,
+                open_browser=not args.no_open,
+                seconds=args.seconds,
+            )
             return
         if not math.isfinite(args.seconds) or args.seconds <= 0:
             parser.error("--seconds must be finite and positive")

@@ -12,10 +12,18 @@ NumPy and JPype automatically. No viewer, system Java or checkout required.
 ```sh
 uvx jaer setup
 uvx jaer devices
+uvx jaer preview
+uvx jaer preview capture.aedat4
 uvx jaer stats --seconds 2
 uvx jaer record capture.aedat4 --seconds 10
 uvx jaer info capture.aedat4
 ```
+
+`uvx jaer preview` starts a local browser viewer for the live camera (or an
+`.aedat4` recording when a file path is given) using only Python's standard
+library and NumPy. Pass `--record session.aedat4` to save while previewing,
+`--decay 0.6` for motion trails, or `--host 0.0.0.0 --port 8765 --no-open` when
+running on a remote machine or VM.
 
 Install with `uv add jaer` or `python -m pip install jaer`. The standalone
 package imports as `jaer` and can coexist with upstream `pyjaer`.
