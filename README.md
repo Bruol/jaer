@@ -1,5 +1,7 @@
 # jAER - Desktop Application for Event Sensors
 
+[Headless Python and CLI](pyjaer/HEADLESS.md) — stream DVXplorer events into NumPy, record AEDAT4 and replay without the desktop viewer.
+
 **Welcome to jAER**
 
 **News:** 

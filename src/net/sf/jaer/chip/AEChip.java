@@ -178,6 +178,11 @@ public class AEChip extends Chip2D {
     public AEChip() {
         applyDeclaredProductIdentity();
         StartupProfiler.mark("AEChip ctor start");
+        if (java.awt.GraphicsEnvironment.isHeadless()) {
+            // No GL canvas, viewer preferences or desktop output filters.
+            filterChain = new FilterChain(this);
+            return;
+        }
 //        setName("unnamed AEChip");
         setRenderer(new AEChipRenderer(this));
         StartupProfiler.mark("AEChip after renderer");

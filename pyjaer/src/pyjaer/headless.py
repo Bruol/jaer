@@ -1,0 +1,131 @@
+"""In-process Java bindings for headless DVXplorer capture."""
+
+import argparse
+import math
+import os
+from pathlib import Path
+import time
+
+import numpy as np
+
+EVENT_DTYPE = np.dtype([("t", "<u4"), ("x", "<u2"), ("y", "<u2"), ("p", "u1")])
+
+
+def _backend():
+    try:
+        import jpype
+    except ImportError as exc:
+        raise RuntimeError("Install pyjaer[headless] to enable Java bindings") from exc
+
+    if not jpype.isJVMStarted():
+        root = Path(os.environ.get("JAER_HOME", Path(__file__).resolve().parents[3]))
+        classes = root / "build/classes"
+        if not (classes / "net/sf/jaer/headless/DvxCamera.class").is_file():
+            raise RuntimeError("Set JAER_HOME to the jAER checkout and run ant compile there")
+        jars = sorted((root / "jars").glob("*.jar"))
+        classpath = [classes, *sorted((root / "lib").glob("*.jar")),
+                     *(p for p in jars if p.name != "USBTransferThread-0.9.6.jar")]
+        jpype.startJVM("-Djava.awt.headless=true", "--enable-native-access=ALL-UNNAMED",
+                       classpath=[str(p.resolve()) for p in classpath])
+        # Keep Java diagnostics on stderr without a line for each USB transfer.
+        logger = jpype.JClass("java.util.logging.Logger").getLogger("")
+        logger.setLevel(jpype.JClass("java.util.logging.Level").WARNING)
+    if not jpype.JClass("java.awt.GraphicsEnvironment").isHeadless():
+        raise RuntimeError("Existing JVM must use -Djava.awt.headless=true")
+    return jpype.JClass("net.sf.jaer.headless.DvxCamera")
+
+
+def devices() -> list[str]:
+    """Return supported cameras in current USB enumeration order."""
+    return list(map(str, _backend().devices()))
+
+
+def replay(path: str | Path, batch_size: int = 65536):
+    """Yield polarity batches from a single DVXplorer AEDAT4 recording."""
+    with _backend().Replay(str(Path(path).resolve())) as reader:
+        while data := bytes(reader.read(batch_size)):
+            yield np.frombuffer(data, dtype=EVENT_DTYPE)
+
+
+class Camera:
+    """Use as a context manager. Each read owns a snapshot of pending events."""
+
+    def __init__(self, index: int = 0):
+        self._camera = _backend()(index)
+
+    def read(self) -> np.ndarray:
+        """Return available polarity events, possibly empty, with uint32 microsecond ticks."""
+        return np.frombuffer(bytes(self._camera.read()), dtype=EVENT_DTYPE)
+
+    def stream(self, seconds: float | None = None):
+        """Yield nonempty batches until the duration expires or the caller stops."""
+        yield from self._poll(self.read, seconds)
+
+    @staticmethod
+    def _poll(read, seconds):
+        if seconds is not None and (not math.isfinite(seconds) or seconds <= 0):
+            raise ValueError("Duration must be finite and positive")
+        end = time.monotonic() + seconds if seconds is not None else math.inf
+        while time.monotonic() < end:
+            batch = read()
+            if (batch.size if isinstance(batch, np.ndarray) else batch):
+                yield batch
+            else:
+                time.sleep(0.001)
+
+    def count(self, seconds: float) -> int:
+        """Drain events for the given interval, keeping event data on the Java side."""
+        return sum(self._poll(self._camera.pollCount, seconds))
+
+    def start_recording(self, path: str | Path):
+        """Save subsequent reads to a new AEDAT4 file. Close to finalize it."""
+        self._camera.startRecording(str(Path(path).resolve()))
+
+    def close(self):
+        self._camera.close()
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *args):
+        self.close()
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    commands = parser.add_subparsers(dest="command", required=True)
+    commands.add_parser("devices", help="list DVXplorer devices")
+    info = commands.add_parser("info", help="decode and count DVXplorer AEDAT4 events")
+    info.add_argument("path", type=Path)
+    for name in ("stats", "record"):
+        sub = commands.add_parser(name)
+        sub.add_argument("--device", type=int, default=0)
+        sub.add_argument("--seconds", type=float, default=5)
+        if name == "record":
+            sub.add_argument("output", type=Path, help="new AEDAT4 file")
+    args = parser.parse_args()
+    try:
+        if args.command == "info":
+            print(f"{sum(batch.size for batch in replay(args.path))} events")
+            return
+        if args.command == "devices":
+            for index, name in enumerate(devices()):
+                print(index, name)
+            return
+        if not math.isfinite(args.seconds) or args.seconds <= 0:
+            parser.error("--seconds must be finite and positive")
+        with Camera(args.device) as camera:
+            if args.command == "record":
+                camera.start_recording(args.output)
+            start = time.monotonic()
+            count = camera.count(args.seconds)
+            elapsed = time.monotonic() - start
+        print(f"{count} events in {elapsed:.3f}s ({count / elapsed:.0f} events/s)")
+    except KeyboardInterrupt:
+        return 130
+    except Exception as exc:  # Includes Java hardware and I/O exceptions from JPype.
+        parser.error(str(exc))
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
