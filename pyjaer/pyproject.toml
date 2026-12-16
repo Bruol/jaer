@@ -26,3 +26,9 @@ build-backend = "setuptools.build_meta"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[project.optional-dependencies]
+headless = ["JPype1>=1.6"]
+
+[project.scripts]
+jaer = "pyjaer.headless:main"

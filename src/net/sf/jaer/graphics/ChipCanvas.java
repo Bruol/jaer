@@ -272,7 +272,7 @@ public class ChipCanvas implements GLEventListener, Observer {
         pwidth = prefs.getInt("ChipCanvas.pwidth", 512);
         updateSpikeMarkerScale();
 
-        if (isPreviewHeadless()) {
+        if (isPreviewHeadless() || java.awt.GraphicsEnvironment.isHeadless()) {
             glCanvas = null;
             chip.addObserver(this);
             return;
@@ -2625,8 +2625,11 @@ public class ChipCanvas implements GLEventListener, Observer {
              * unzoomed or zoomed projection
              */
             private void computeBounds() {
-                if (glCanvas == null || chip == null) {
-                    log.severe("null drawable or chip");
+                if (glCanvas == null) {
+                    return; // Headless canvases have no projection to update.
+                }
+                if (chip == null) {
+                    log.severe("null chip");
                     return;
                 }
                 if (chip.getNumPixels() == 0) {

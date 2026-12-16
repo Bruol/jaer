@@ -140,6 +140,11 @@ public final class LibUsbHotplug {
             }
             final boolean arrived = event == LibUsb.HOTPLUG_EVENT_DEVICE_ARRIVED;
             log.info(String.format("LibUsb hotplug %s %04x:%04x", arrived ? "Connected" : "Disconnected", v, p));
+            // Headless callers scan libusb directly. Avoid the desktop factory
+            // and its legacy Windows USBIO dependency on the callback thread.
+            if (java.awt.GraphicsEnvironment.isHeadless()) {
+                return 0;
+            }
             // Mark dirty on the libusb thread so WAITING can rescan even if notify is delayed.
             HardwareInterfaceFactory.instance().markUsbEnumerationDirty();
             notifyDeviceChange(arrived, v, p);

@@ -199,12 +199,14 @@ public class Chip extends Observable {
         PreferencesMover.OldPrefsCheckResult result = PreferencesMover.hasOldChipPreferences(this);
         if (result.hasOldPrefs()) {
             log.warning(result.message());
-            PreferencesMover.migratePreferencesDialog(null,this,true,false,result.message());
+            if (!java.awt.GraphicsEnvironment.isHeadless()) {
+                PreferencesMover.migratePreferencesDialog(null,this,true,false,result.message());
+            }
         } else {
             log.fine(result.message());
         }
 
-        if (RemoteControl.isEnabledPref()) {
+        if (!java.awt.GraphicsEnvironment.isHeadless() && RemoteControl.isEnabledPref()) {
             try {
                 remoteControl = new RemoteControl(RemoteControl.getChipPortPref());
                 RemoteControlDiscovery.register(remoteControl, "chip", getClass().getSimpleName());

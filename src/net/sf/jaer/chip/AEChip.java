@@ -172,12 +172,41 @@ public class AEChip extends Chip2D {
         }
     }
 
+    private static final ThreadLocal<Integer> HEADLESS_MINIMAL_DEPTH = ThreadLocal.withInitial(() -> 0);
+
+    /**
+     * Opt in on the current thread to minimal headless {@link AEChip} construction
+     * (no renderer, {@link ChipCanvas}, viewer preferences, or desktop output filters).
+     * Pair with {@link #endHeadlessMinimal()} in a {@code finally} block.
+     */
+    public static void beginHeadlessMinimal() {
+        HEADLESS_MINIMAL_DEPTH.set(HEADLESS_MINIMAL_DEPTH.get() + 1);
+    }
+
+    public static void endHeadlessMinimal() {
+        int depth = HEADLESS_MINIMAL_DEPTH.get() - 1;
+        if (depth <= 0) {
+            HEADLESS_MINIMAL_DEPTH.remove();
+        } else {
+            HEADLESS_MINIMAL_DEPTH.set(depth);
+        }
+    }
+
+    public static boolean isHeadlessMinimal() {
+        return HEADLESS_MINIMAL_DEPTH.get() > 0;
+    }
+
     /**
      * Creates a new instance of AEChip
      */
     public AEChip() {
         applyDeclaredProductIdentity();
         StartupProfiler.mark("AEChip ctor start");
+        if (isHeadlessMinimal()) {
+            // No GL canvas, viewer preferences or desktop output filters.
+            filterChain = new FilterChain(this);
+            return;
+        }
 //        setName("unnamed AEChip");
         setRenderer(new AEChipRenderer(this));
         StartupProfiler.mark("AEChip after renderer");

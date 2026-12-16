@@ -112,12 +112,13 @@ public class DVXplorer extends AETemporalConstastRetina {
         dvxExtractor = new DVXExtractor(this);
         setEventExtractor(dvxExtractor);
         
-        dvxRenderer = new DVXRenderer(this);
-        setRenderer(dvxRenderer);
-
-        dvxDisplayMethod = new DVXDisplayMethod(this);
-        getCanvas().addDisplayMethod(dvxDisplayMethod);
-        getCanvas().setDisplayMethod(dvxDisplayMethod);
+        if (getCanvas() != null) {
+            dvxRenderer = new DVXRenderer(this);
+            setRenderer(dvxRenderer);
+            dvxDisplayMethod = new DVXDisplayMethod(this);
+            getCanvas().addDisplayMethod(dvxDisplayMethod);
+            getCanvas().setDisplayMethod(dvxDisplayMethod);
+        }
 
         setBiasgen(new DVXplorerConfig(this));
     }
