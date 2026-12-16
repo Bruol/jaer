@@ -52,12 +52,12 @@ a0bf063be5d91ecce7bc941f0456edbeb7511f37705ee42b46bdcc71206de92c https://repo1.m
 5dbcc1d2cda2ef85a4e780e3a082c3bfc17e2ade2ea0e5ffd27834a9f7668fc4 https://repo1.maven.org/maven2/org/tallison/jmatio/1.2/jmatio-1.2.jar
 dc0eaf2bbf0036a70b60798c785d6e03a9daf06b68b8edb0f1ba9eb3421baeb3 https://repo1.maven.org/maven2/org/openjdk/jmh/jmh-core/1.37/jmh-core-1.37.jar
 6a5604b5b804e0daca1145df1077609321687734a8b49387e49f10557c186c77 https://repo1.maven.org/maven2/org/openjdk/jmh/jmh-generator-annprocess/1.37/jmh-generator-annprocess-1.37.jar
-a89541885be783b0ce6dff8af8f560e8586800cddb11d8a343680e23425417f2 https://repo1.maven.org/maven2/net/java/dev/jna/jna/4.2.2/jna-4.2.2.jar
+1f38af54e06c6e6f6dbf39ba2c052b952dea5dddb4871127b34639ddeb11bdbe https://repo1.maven.org/maven2/net/java/dev/jna/jna/4.2.2/jna-4.2.2.jar
 32aca873a4cb14721d939bbc8287a828919c05e8e1040b3fe8290f6128cdecca https://repo1.maven.org/maven2/net/java/dev/jna/jna-platform/4.2.2/jna-platform-4.2.2.jar
 6b411dce0fa286ebf03324f0ad7a33b4b1f3042769abef04c99319cd9075f313 https://repo1.maven.org/maven2/org/joda/joda-convert/1.9.2/joda-convert-1.9.2.jar
 6b1b1691b7391efda2143bc12bc6916dbfccf66370a8c946dc04f4f7ddf13cbf https://repo1.maven.org/maven2/joda-time/joda-time/2.10.6/joda-time-2.10.6.jar
 df26cc58f235f477db07f753ba5a3ab243ebe5789d9f89ecf68dd62ea9a66c28 https://repo1.maven.org/maven2/net/sf/jopt-simple/jopt-simple/5.0.4/jopt-simple-5.0.4.jar
-536634f1bf0548ad8b41724288833e184cd4715ac775563dfbc2bfab39e9e60c https://robotlabfiles.ihmc.us/repository/us/ihmc/jros2/1.5.1/jros2-1.5.1.jar
+ec4c97120325cdaa55dc461646cd33012292899dff778bf3a191cf4940c2e01d https://robotlabfiles.ihmc.us/repository/us/ihmc/jros2/1.5.1/jros2-1.5.1.jar
 d492b15a6d2ea3f1cc39c422c953c40c12289073dbe8360d98c0f6f9ec74fc44 https://repo1.maven.org/maven2/com/jcraft/jsch/0.1.55/jsch-0.1.55.jar
 518080049ba83181914419d11a25d9bc9833a2d729b6a6e7469fa52851356da8 https://repo1.maven.org/maven2/org/json/json/20180813/json-20180813.jar
 766ad2a0783f2687962c8ad74ceecc38a28b9f72a2d085ee438b7813e928d0c7 https://repo1.maven.org/maven2/com/google/code/findbugs/jsr305/3.0.2/jsr305-3.0.2.jar
@@ -80,8 +80,8 @@ b372a037d4230aa57fbeffdef30fd6123f9c0c2db85d0aced00c91b974f33f99 https://repo1.m
 1d31696445697720527091754369082a6651bd49781b6005deb94e56753406f9 https://repo1.maven.org/maven2/log4j/log4j/1.2.17/log4j-1.2.17.jar
 4c591a4bacbb555b5db86df4f5f8829fe16a33508f9ef000ff5c22c354f2341c https://repo1.maven.org/maven2/ch/qos/logback/logback-classic/1.1.5/logback-classic-1.1.5.jar
 987e6581af212436256317b97024589a618cb443ef34d0d4a35df95761d81221 https://repo1.maven.org/maven2/ch/qos/logback/logback-core/1.1.5/logback-core-1.1.5.jar
-1043f11f271af3398f8f8484a30acf6ad67699267907b5b61696c81a960ecccc https://repo1.maven.org/maven2/com/github/swri-robotics/lz4/1.5.0/lz4-1.5.0.jar
-37e0be1683aede8213e121c4d2f209ed5cc49f910455f3f936ee1d33e08ce68c https://repo1.maven.org/maven2/org/lz4/lz4-java/1.8.0/lz4-java-1.8.0.jar
+15c4527528ffe58f91c79b0c7d21ed6cd22303b6c8bcd8a52f82974964e1d305 https://repo1.maven.org/maven2/com/github/swri-robotics/lz4/1.5.0/lz4-1.5.0.jar
+d74a3334fb35195009b338a951f918203d6bbca3d1d359033dc33edd1cadc9ef https://repo1.maven.org/maven2/org/lz4/lz4-java/1.8.0/lz4-java-1.8.0.jar
 44c696693013bf33dbbe6993d5d54ac4298784c6aba86694e1c3722df29b0374 https://repo1.maven.org/maven2/com/github/sh0nk/matplotlib4j/0.5.0/matplotlib4j-0.5.0.jar
 1205a1f229999170dcadcfb885a278ad0bc2295540a251f4c438f887ead7bbd9 https://repo1.maven.org/maven2/org/apache/maven/maven-aether-provider/3.0/maven-aether-provider-3.0.jar
 759079b9cf0cddae5ba06c96fd72347d82d0bc1d903c95d398c96522b139e470 https://repo1.maven.org/maven2/org/apache/maven/maven-artifact/3.0/maven-artifact-3.0.jar
@@ -97,10 +97,10 @@ e17e706c6f03c453f6000599cab607c2af5f1cc6e3a3b1e6fce27e5ef4999eab https://repo1.m
 ee52e1c299a632184fba274a9370993e09140429f5e516e6c5570fd6574b297f https://repo1.maven.org/maven2/org/mockito/mockito-inline/5.2.0/mockito-inline-5.2.0.jar
 8fcbd45650aa8a106f08f5e3d3e074112444919a20cf3c851652b19fbaea8e8f https://repo1.maven.org/maven2/org/tensorflow/ndarray/1.0.0/ndarray-1.0.0.jar
 c3f543b834c46f57addd3c99d17c512621756afd52fcf999a5ba6d4631d381e8 https://repo1.maven.org/maven2/org/jetbrains/bio/npy/0.3.5/npy-0.3.5.jar
-9b4d19faff3d3d8c10720ad497182cfa396c289734c21a662711d853f28ee51d https://repo1.maven.org/maven2/com/neuronrobotics/nrjavaserial/3.13.0/nrjavaserial-3.13.0.jar
+0740aedb9cb75e1d97401df735ae14de56cb97ac4fcc00e8267eecef8b2923cc https://repo1.maven.org/maven2/com/neuronrobotics/nrjavaserial/3.13.0/nrjavaserial-3.13.0.jar
 95488102feaf2e2858adf6b299353677dac6c15294006f8ed1c5556f8e3cd251 https://repo1.maven.org/maven2/org/objenesis/objenesis/3.4/objenesis-3.4.jar
 65e19010a4988cdb14449f156edce1fe30aced7d24f0c099e0e0c7b0e3d3b856 https://repo1.maven.org/maven2/org/ojalgo/ojalgo/44.0.0/ojalgo-44.0.0.jar
-58a62168305fe5549efd42c5ca13c125b7f151b43166aa99566623878f8856ac https://repo1.maven.org/maven2/org/openpnp/opencv/4.8.1-0/opencv-4.8.1-0.jar
+25bf83abeb470a5cab65c0ff60aec89cb823b4a9498e85f29c20e8426b82de92 https://repo1.maven.org/maven2/org/openpnp/opencv/4.8.1-0/opencv-4.8.1-0.jar
 48e2df636cab6563ced64dcdff8abb2355627cb236ef0bf37598682ddf742f1b https://repo1.maven.org/maven2/org/opentest4j/opentest4j/1.3.0/opentest4j-1.3.0.jar
 ee13076c3f832048f1a0ca272b221d2b69f10919e3bfd5d1b1e5ff7cf661e417 https://repo1.maven.org/maven2/org/eclipse/jgit/org.eclipse.jgit/5.7.0.202003110725-r/org.eclipse.jgit-5.7.0.202003110725-r.jar
 d5f4083cc4c781a3b12832a5fafd7c5536ba4bdd31f411a8cd5c93b73370d70c https://repo1.maven.org/maven2/org/osgi/osgi.annotation/7.0.0/osgi.annotation-7.0.0.jar
@@ -123,4 +123,4 @@ c65f02e147edcb5f047be6105581b4a112438f32ad009cd87dea05a18f081cf5 https://repo1.m
 7c33a8694f3aea8ae398d355d0ca8fd497040c76c53be386d68e00eba69ab1a9 https://repo1.maven.org/maven2/org/tensorflow/tensorflow-core-native/1.0.0-rc.2/tensorflow-core-native-1.0.0-rc.2.jar
 7f6d50d6f43a102942ef2c5a05f37a84f77788bb448cf33cceebf86d34e575c0 https://repo1.maven.org/maven2/com/google/truth/truth/1.1.5/truth-1.1.5.jar
 5629d59b4d3bad66719d3883b01497f28a960f8323d44e0904c6f93f6d3b9702 https://repo1.maven.org/maven2/com/esotericsoftware/yamlbeans/yamlbeans/1.17/yamlbeans-1.17.jar
-3748ca9fdac2de7ebff48959cc8d8d65e99354c03dca2e8536a32e44079f3bdd https://repo1.maven.org/maven2/com/github/luben/zstd-jni/1.5.5-11/zstd-jni-1.5.5-11.jar
+d75b2ced6059f81ad23e021c554259b906b6c4f2991cb772409827569ead4c1a https://repo1.maven.org/maven2/com/github/luben/zstd-jni/1.5.5-11/zstd-jni-1.5.5-11.jar
