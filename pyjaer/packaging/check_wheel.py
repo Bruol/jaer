@@ -14,7 +14,13 @@ def roundtrip(path):
     assert isinstance(jaer.devices(), list)
     cls = jpype.JClass
     assert cls("java.awt.GraphicsEnvironment").isHeadless()
-    chip = cls("ch.unizh.ini.jaer.chip.retina.DVXplorerMicro")()
+    aechip = cls("net.sf.jaer.chip.AEChip")
+    aechip.beginHeadlessMinimal()
+    try:
+        chip = cls("ch.unizh.ini.jaer.chip.retina.DVXplorerMicro")()
+    finally:
+        aechip.endHeadlessMinimal()
+    assert chip.getCanvas() is None
     event = cls("net.sf.jaer.event.PolarityEvent")
     packet = cls("net.sf.jaer.event.EventPacket")(event.class_)
     output = packet.outputIterator()

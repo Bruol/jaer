@@ -10,6 +10,7 @@ on:
       - 'src/net/sf/jaer/headless/**'
       - 'src/net/sf/jaer/chip/AEChip.java'
       - 'src/net/sf/jaer/chip/Chip.java'
+      - 'src/net/sf/jaer/graphics/ChipCanvas.java'
       - 'src/ch/unizh/ini/jaer/chip/retina/DVXplorer.java'
       - 'src/net/sf/jaer/hardwareinterface/usb/LibUsbHotplug.java'
       - 'jars/**'

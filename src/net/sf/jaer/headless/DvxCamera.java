@@ -9,6 +9,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import net.sf.jaer.chip.AEChip;
 import net.sf.jaer.event.EventPacket;
 import net.sf.jaer.event.PacketBundle;
 import net.sf.jaer.event.PacketType;
@@ -43,6 +44,15 @@ public final class DvxCamera implements AutoCloseable {
                 .toArray(String[]::new);
     }
 
+    private static DVXplorer createChip(boolean micro) {
+        AEChip.beginHeadlessMinimal();
+        try {
+            return micro ? new DVXplorerMicro() : new DVXplorer();
+        } finally {
+            AEChip.endHeadlessMinimal();
+        }
+    }
+
     public DvxCamera(int index) throws HardwareInterfaceException, InterruptedException {
         if (!java.awt.GraphicsEnvironment.isHeadless()) {
             throw new IllegalStateException("Start Java with -Djava.awt.headless=true");
@@ -52,7 +62,7 @@ public final class DvxCamera implements AutoCloseable {
             throw new IllegalArgumentException("No DVXplorer at index " + index);
         }
         driver = cameras.get(index);
-        chip = driver.isMipiCX3Device() ? new DVXplorerMicro() : new DVXplorer();
+        chip = createChip(driver.isMipiCX3Device());
         try {
             chip.setHardwareInterface(driver);
             driver.open();
@@ -127,12 +137,18 @@ public final class DvxCamera implements AutoCloseable {
 
     /** Replay the polarity stream of a single-camera DVXplorer recording. */
     public static final class Replay implements AutoCloseable {
-        private final DVXplorer chip = new DVXplorerMicro();
+        private final DVXplorer chip;
         private final Aedat4FileInputStream input;
 
         public Replay(String filename) throws IOException {
-            input = new Aedat4FileInputStream(Path.of(filename).toFile(), chip);
-            input.setRepeat(false);
+            chip = createChip(true);
+            try {
+                input = new Aedat4FileInputStream(Path.of(filename).toFile(), chip);
+                input.setRepeat(false);
+            } catch (IOException | RuntimeException e) {
+                chip.cleanup();
+                throw e;
+            }
         }
 
         public byte[] read(int count) throws IOException {
