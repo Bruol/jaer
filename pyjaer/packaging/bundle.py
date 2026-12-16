@@ -13,7 +13,7 @@ ROOT = PROJECT.parent
 MODULES = ("java.desktop,java.management,java.naming,java.sql,java.net.http,"
            "jdk.unsupported,jdk.zipfs,jdk.charsets,jdk.crypto.ec")
 # USBTransferThread 0.9.6 and commons-lang3 3.8 are legacy copies in jars/.
-JARS = ("UsbIoJava", "USBTransferThread-0.9.9", "jogamp-fat", "usb4java-1.3.1",
+JARS = ("USBTransferThread-0.9.9", "jogamp-fat", "usb4java-1.3.1",
         "libusb4java-1.3.1-darwin-aarch64")
 LIBS = ("bag-reader-java", "commons-lang3", "commons-io", "commons-math3", "commons-text",
         "commons-compress", "flatbuffers-java", "gson", "lz4-java", "zstd-jni",
@@ -25,8 +25,12 @@ def build(stage):
         raise SystemExit("The bundled wheel currently targets Apple Silicon macOS")
     java = Path(os.environ["JAVA_HOME"]) / "bin"
     subprocess.run(["ant", "compile"], cwd=ROOT, check=True)
-    package = stage / "pyjaer"
-    shutil.copytree(PROJECT / "src/pyjaer", package, ignore=shutil.ignore_patterns("__pycache__"))
+    package = stage / "jaer"
+    package.mkdir()
+    shutil.copy2(PROJECT / "src/pyjaer/headless.py", package)
+    (package / "__init__.py").write_text(
+        "from .headless import Camera, EVENT_DTYPE, devices, replay\n"
+    )
     native = package / "_native"
     native.mkdir()
     runtime = native / "runtime"
@@ -67,12 +71,14 @@ class NativeWheel(bdist_wheel):
         # The bundled usb4java dylib targets macOS 26.
         return "py3", "none", "macosx_26_0_arm64"
 
-setup(name="pyjaer", version="{project['version']}+dvx.1",
+setup(name="jaer", version="{project['version']}",
+      url="https://github.com/Bruol/jaer/tree/headless-python",
+      project_urls={{"Upstream": "https://github.com/SensorsINI/jaer"}},
       description="Headless jAER with a private Java runtime for Apple Silicon",
       long_description=Path("HEADLESS.md").read_text(), long_description_content_type="text/markdown",
-      packages=["pyjaer"], package_data={{"pyjaer": ["_native/**/*", "_native/*"]}},
+      packages=["jaer"], package_data={{"jaer": ["_native/**/*", "_native/*"]}},
       install_requires={deps!r}, python_requires={project['requires-python']!r},
-      entry_points={{"console_scripts": ["jaer=pyjaer.headless:main"]}},
+      entry_points={{"console_scripts": ["jaer=jaer.headless:main"]}},
       cmdclass={{"bdist_wheel": NativeWheel}})
 """)
     subprocess.run(["uv", "build", "--wheel", "--out-dir", PROJECT / "dist"],
