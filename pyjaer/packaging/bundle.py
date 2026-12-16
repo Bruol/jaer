@@ -1,10 +1,12 @@
 """Build jaer wheels from one Java compilation and the checked-in JNI libraries."""
 
 import argparse
+import json
 from pathlib import Path
 import shutil
 import subprocess
 import tempfile
+import tomllib
 import sys
 
 PROJECT = Path(__file__).resolve().parents[1]
@@ -24,6 +26,24 @@ LIBS = ("bag-reader-java", "commons-lang3", "commons-io", "commons-math3", "comm
         "slf4j-api", "slf4j-simple", "swing-layout", "beansbinding")
 
 
+def locked_jars():
+    jars = {}
+    for line in (PROJECT / "packaging/java.lock").read_text(encoding="utf-8").splitlines():
+        if not line.strip():
+            continue
+        _, url = line.split()
+        filename = url.rsplit("/", 1)[1]
+        for name in LIBS:
+            if filename.startswith(f"{name}-") and filename[len(name) + 1].isdigit():
+                if name in jars:
+                    raise ValueError(f"Multiple entries for {name} in java.lock: {jars[name]}, {filename}")
+                jars[name] = filename
+    missing = [name for name in LIBS if name not in jars]
+    if missing:
+        raise ValueError(f"Missing entries in java.lock: {', '.join(missing)}")
+    return jars
+
+
 def prepare(stage):
     package = stage / "jaer"
     package.mkdir()
@@ -37,15 +57,27 @@ def prepare(stage):
                     "-C", ROOT / "build/classes", "."], check=True)
     for name in JARS:
         shutil.copy2(ROOT / "jars" / f"{name}.jar", native)
-    for name in LIBS:
-        jar, = (ROOT / "lib").glob(f"{name}-[0-9]*.jar")
-        shutil.copy2(jar, native)
+    for filename in locked_jars().values():
+        shutil.copy2(ROOT / "lib" / filename, native)
     shutil.copy2(ROOT / "COPYING", stage)
     shutil.copy2(PROJECT / "HEADLESS.md", stage)
     shutil.copy2(PROJECT / "packaging/wheel_setup.py", stage / "setup.py")
     shutil.copy2(PROJECT / "pyproject.toml", stage / "desktop.toml")
+    desktop = tomllib.loads((PROJECT / "pyproject.toml").read_text(encoding="utf-8"))["project"]
     (stage / "pyproject.toml").write_text(
-        '[build-system]\nrequires = ["setuptools>=77"]\nbuild-backend = "setuptools.build_meta"\n'
+        '[build-system]\n'
+        'requires = ["setuptools>=77"]\n'
+        'build-backend = "setuptools.build_meta"\n\n'
+        '[project]\n'
+        'name = "jaer"\n'
+        f'version = {json.dumps(VERSION)}\n'
+        f'license = {json.dumps(desktop["license"])}\n'
+        'license-files = ["COPYING"]\n'
+        'dynamic = ["description", "readme", "authors", "keywords", "classifiers",'
+        ' "dependencies", "requires-python", "scripts", "urls"]\n\n'
+        '[tool.setuptools]\n'
+        'include-package-data = false\n',
+        encoding="utf-8",
     )
 
 
