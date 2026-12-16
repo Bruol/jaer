@@ -5,6 +5,7 @@ from pathlib import Path
 import shutil
 import subprocess
 import tempfile
+import sys
 
 PROJECT = Path(__file__).resolve().parents[1]
 ROOT = PROJECT.parent
@@ -55,7 +56,8 @@ def main():
     args = parser.parse_args()
     if args.tag and args.tag != f"jaer-v{VERSION}":
         parser.error(f"expected jaer-v{VERSION}")
-    subprocess.run(["ant", "compile"], cwd=ROOT, check=True)
+    subprocess.run([sys.executable, PROJECT / "packaging/fetch_java.py"], check=True)
+    subprocess.run(["ant", "compile-fast"], cwd=ROOT, check=True)
     with tempfile.TemporaryDirectory() as tmp:
         base = Path(tmp) / "base"
         base.mkdir()

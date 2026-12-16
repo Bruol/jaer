@@ -28,8 +28,8 @@ jobs:
       - uses: astral-sh/setup-uv@v7
       - uses: actions/cache@v4
         with:
-          path: ivy/
-          key: jaer-ivy-${{ hashFiles('ivy.xml', 'ivysettings.xml') }}
+          path: lib/
+          key: jaer-compile-${{ hashFiles('pyjaer/packaging/java.lock') }}
       - name: Build and validate platform wheels
         run: |
           sudo apt-get update -qq
@@ -69,9 +69,9 @@ jobs:
           uv pip install --find-links wheels --no-index --no-deps jaer
           uv pip install 'jdk4py>=25.0.5.1,<26' 'JPype1>=1.6' numpy
           uv pip check
-          uv run --no-project --no-sync jaer setup
-          uv run --no-project --no-sync jaer devices
-          uv run --no-project --no-sync python pyjaer/packaging/check_wheel.py
+          uv run --no-project jaer setup
+          uv run --no-project jaer devices
+          uv run --no-project python pyjaer/packaging/check_wheel.py
 
   publish:
     if: github.repository == 'Bruol/jaer' && github.ref_type == 'tag' && startsWith(github.ref_name, 'jaer-v')
