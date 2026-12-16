@@ -5,7 +5,35 @@ one JVM in the Python process. No viewer, display server, UDP commands or
 separate Java process. The existing desktop control API stays available in
 a separate process.
 
-## Install from this branch
+## Run the bundled wheel with uvx
+
+On Apple Silicon with macOS 26 or newer, run these commands from the
+directory containing the wheel. The bundled usb4java driver sets the minimum
+macOS version. The wheel includes jAER, its headless Java dependencies, USB
+support and a private Java runtime. uv resolves NumPy and JPype automatically.
+
+```sh
+wheel=./pyjaer-0.1.0+dvx.1-py3-none-macosx_26_0_arm64.whl
+uvx --from "$wheel" jaer devices
+uvx --from "$wheel" jaer stats --seconds 2
+uvx --from "$wheel" jaer record capture.aedat4 --seconds 10
+uvx --from "$wheel" jaer info capture.aedat4
+uv run --no-project --with "$wheel" python -c 'from pyjaer.headless import devices; print(devices())'
+```
+
+For a project, install the same wheel with `uv add "$wheel"`. It provides the
+`pyjaer` import and replaces the lightweight desktop package in that environment.
+
+### Build the wheel
+
+From the repository root on Apple Silicon, set `JAVA_HOME` to a Temurin 25
+JDK. With Ant, uv and the Xcode command line tools installed, run
+`uv run --no-project --python 3.12 pyjaer/packaging/bundle.py`.
+The builder runs Ant, creates a runtime with jlink, checks native dependencies
+and writes one platform wheel to `pyjaer/dist/`. The build needs network
+access for Java and Python dependencies. No JDK or checkout is needed to run it.
+
+## Install from source without bundling
 
 Use JDK 25 or newer, Ant, Python 3.11+ and libusb. On macOS install libusb
 with `brew install libusb`. On Linux the user needs USB device permissions.
@@ -23,8 +51,8 @@ jaer info capture.aedat4
 ```
 
 Keep the compiled checkout. The editable installation locates it automatically.
-For a noneditable install set `JAER_HOME` to the checkout root. The Python
-wheel does not include Java classes or a JVM. If embedding in an existing JVM,
+For a noneditable install set `JAER_HOME` to the checkout root. The lightweight
+source install relies on local Java classes and a JVM. If embedding in an existing JVM,
 start it with the same classpath and `-Djava.awt.headless=true`.
 
 ## Python

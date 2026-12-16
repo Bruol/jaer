@@ -18,15 +18,21 @@ def _backend():
         raise RuntimeError("Install pyjaer[headless] to enable Java bindings") from exc
 
     if not jpype.isJVMStarted():
-        root = Path(os.environ.get("JAER_HOME", Path(__file__).resolve().parents[3]))
-        classes = root / "build/classes"
-        if not (classes / "net/sf/jaer/headless/DvxCamera.class").is_file():
-            raise RuntimeError("Set JAER_HOME to the jAER checkout and run ant compile there")
-        jars = sorted((root / "jars").glob("*.jar"))
-        classpath = [classes, *sorted((root / "lib").glob("*.jar")),
-                     *(p for p in jars if p.name != "USBTransferThread-0.9.6.jar")]
+        bundle = Path(__file__).resolve().parent / "_native"
+        jvm = None
+        if bundle.is_dir():
+            jvm = str(bundle / "runtime/lib/server/libjvm.dylib")
+            classpath = sorted(bundle.glob("*.jar"))
+        else:
+            root = Path(os.environ.get("JAER_HOME", Path(__file__).resolve().parents[3]))
+            classes = root / "build/classes"
+            if not (classes / "net/sf/jaer/headless/DvxCamera.class").is_file():
+                raise RuntimeError("Set JAER_HOME to the jAER checkout and run ant compile there")
+            jars = sorted((root / "jars").glob("*.jar"))
+            classpath = [classes, *sorted((root / "lib").glob("*.jar")),
+                         *(p for p in jars if p.name != "USBTransferThread-0.9.6.jar")]
         jpype.startJVM("-Djava.awt.headless=true", "--enable-native-access=ALL-UNNAMED",
-                       classpath=[str(p.resolve()) for p in classpath])
+                       jvmpath=jvm, classpath=[str(p.resolve()) for p in classpath])
         # Keep Java diagnostics on stderr without a line for each USB transfer.
         logger = jpype.JClass("java.util.logging.Logger").getLogger("")
         logger.setLevel(jpype.JClass("java.util.logging.Level").WARNING)
