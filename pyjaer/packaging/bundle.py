@@ -11,7 +11,7 @@ import sys
 
 PROJECT = Path(__file__).resolve().parents[1]
 ROOT = PROJECT.parent
-VERSION = "0.2.0"
+VERSION = "0.2.1"
 # The Linux JNI binaries require GLIBC_2.34. Both Mach-O binaries target macOS 26.
 TARGETS = {
     "manylinux_2_34_x86_64": "linux-x86-64",
