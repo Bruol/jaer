@@ -41,6 +41,9 @@ Use the index printed by `devices` and a new filename for each recording.
 Already have a recording? Run just `info` with its path to count polarity
 events without a camera.
 
+On builds with [browser preview](pyjaer/HEADLESS.md#browser-preview), run
+`jaer preview` for live events or `jaer preview capture.aedat4` for replay.
+
 See the [headless guide](pyjaer/HEADLESS.md) for USB setup, supported
 platforms and NumPy examples. To control the desktop viewer from Python,
 use [`pyjaer`](pyjaer/README.md).

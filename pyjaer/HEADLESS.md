@@ -25,6 +25,30 @@ check the camera's WinUSB driver. On Linux grant the user access to USB
 152a:8419 using udev. Containers also need the device passed through.
 Playback needs no USB hardware.
 
+### Browser preview
+
+Check `jaer --help` first. Preview is available on the
+[`headless-preview` branch](https://github.com/bruol/jaer/tree/headless-preview)
+and is absent from 0.2.1. With a build that lists `preview`, run one of
+these commands at a time.
+
+```sh
+# View the first camera with motion trails
+jaer preview --device 0 --decay 0.6
+
+# View and record ten seconds to a new file
+jaer preview --record session.aedat4 --seconds 10
+
+# Replay that file once at half speed, without a camera
+jaer preview session.aedat4 --speed 0.5 --once
+```
+
+The CLI opens a browser on the local machine. Press Space to pause or
+resume the display and Ctrl+C in the terminal to stop the server.
+For a machine without a desktop, run `jaer preview --no-open --port 8765`
+and forward port 8765 over SSH. Open `http://127.0.0.1:8765` locally.
+The server binds to loopback by default.
+
 ### Check a live capture
 
 - If `devices` prints no rows, jAER found no DVXplorer. Check the USB
