@@ -12,6 +12,7 @@ NumPy and JPype automatically. No viewer, system Java or checkout required.
 ```sh
 uvx jaer setup
 uvx jaer devices
+uvx jaer preview
 uvx jaer stats --seconds 2
 uvx jaer record capture.aedat4 --seconds 10
 uvx jaer info capture.aedat4
@@ -27,10 +28,8 @@ Playback needs no USB hardware.
 
 ### Browser preview
 
-Check `jaer --help` first. Preview is available on the
-[`headless-preview` branch](https://github.com/bruol/jaer/tree/headless-preview)
-and is absent from 0.2.1. With a build that lists `preview`, run one of
-these commands at a time.
+Starting with 0.2.2, run `uvx jaer preview` to open a live browser viewer.
+Run one of these commands at a time.
 
 ```sh
 # View the first camera with motion trails

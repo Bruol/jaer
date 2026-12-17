@@ -76,6 +76,7 @@ jobs:
           uv pip install 'jdk4py>=25.0.5.1,<26' 'JPype1>=1.6' numpy
           uv pip check
           uv run --no-project jaer setup
+          uv run --no-project jaer preview --help
           uv run --no-project jaer devices
           uv run --no-project python pyjaer/packaging/check_wheel.py
           PYTHONPATH=pyjaer/src uv run --no-project --with pytest pytest pyjaer/tests
