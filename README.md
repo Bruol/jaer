@@ -1,6 +1,6 @@
 # jAER - Desktop Application for Event Sensors
 
-[Headless Python and CLI](pyjaer/HEADLESS.md) — stream DVXplorer events into NumPy, record AEDAT4 and replay without the desktop viewer.
+[Headless Python and CLI](#headless-mode) — stream DVXplorer events into NumPy, record AEDAT4 and replay without the desktop viewer.
 
 **Welcome to jAER**
 
@@ -18,6 +18,35 @@ jAER is a full-featured 2026 cross-platform (Linux, Windows, macOS) desktop appl
 (jAER gives you plug-and-play, "it just works" for the most popular commercial event cameras.)
 
 <img width="720" height="480" alt="jaer3" src="https://github.com/user-attachments/assets/aec58330-25d1-4b8a-b8bd-5b841be8a2c5" />
+
+## Headless mode
+
+Use the standalone [`jaer` package](https://pypi.org/project/jaer/) to capture
+from one DVXplorer or replay a DVXplorer AEDAT4 file without opening AEViewer.
+[uv](https://docs.astral.sh/uv/getting-started/installation/) runs the CLI with
+its own Java runtime. You can skip the desktop installation below.
+
+Close other apps using the camera. Check USB access, then move something in
+front of the lens while measuring the event rate.
+
+```sh
+uvx jaer setup
+uvx jaer devices
+uvx jaer stats --device 0 --seconds 2
+uvx jaer record capture.aedat4 --device 0 --seconds 10
+uvx jaer info capture.aedat4
+```
+
+Use the index printed by `devices` and a new filename for each recording.
+Already have a recording? Run just `info` with its path to count polarity
+events without a camera.
+
+On builds with [browser preview](pyjaer/HEADLESS.md#browser-preview), run
+`jaer preview` for live events or `jaer preview capture.aedat4` for replay.
+
+See the [headless guide](pyjaer/HEADLESS.md) for USB setup, supported
+platforms and NumPy examples. To control the desktop viewer from Python,
+use [`pyjaer`](pyjaer/README.md).
 
 ## Installation
 
