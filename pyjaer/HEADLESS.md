@@ -25,7 +25,68 @@ check the camera's WinUSB driver. On Linux grant the user access to USB
 152a:8419 using udev. Containers also need the device passed through.
 Playback needs no USB hardware.
 
-### Build and release
+### Check a live capture
+
+- If `devices` prints no rows, jAER found no DVXplorer. Check the USB
+  connection and follow the instructions from `setup`. On a Linux server
+  without a desktop session, use the group-based permissions it describes.
+- If the camera is listed but fails to open, close AEViewer and other camera
+  clients. Run `devices` again after reconnecting. Both `stats` and `record`
+  default to index 0. Pass `--device 1` to select the second camera.
+- If `stats` reports zero events, move a high-contrast object across the
+  field of view. The sensor responds to changes in brightness.
+- Wait for `record` to exit before running `info`. It decodes the file and
+  counts polarity events. Use a fresh output path when repeating the test.
+
+## Replay without a camera
+
+With `jaer` installed, process an existing single-stream DVXplorer recording
+one batch at a time. This example counts ON and OFF events without loading
+the entire recording into memory.
+
+```python
+from jaer import replay
+
+total = on = 0
+for events in replay("capture.aedat4"):
+    total += len(events)
+    on += int(events["p"].sum())
+print(f"{on} ON, {total - on} OFF")
+```
+
+## Stream and record from Python
+
+```python
+from jaer import Camera, devices, replay
+
+print(devices())
+with Camera(0) as camera:
+    camera.start_recording("session.aedat4")  # optional, requires a new file
+    for events in camera.stream(seconds=5):
+        print(len(events), events["t"][0], events["p"].sum())
+
+for events in replay("session.aedat4"):
+    print(events[:3])
+```
+
+Each batch is an independent read-only NumPy snapshot. Fields are `t`
+(unsigned 32-bit jAER microsecond ticks), `x`, `y` (unsigned 16-bit pixel
+coordinates), and `p` (0 off, 1 on). Live ticks can wrap. Playback rebases
+time to the first event. The Python interface returns polarity events only.
+The Java writer saves complete bundles, including available IMU data.
+
+`read()` returns pending events or an empty array. `stream()` skips empty
+batches. `count(seconds)` drains without copying events to Python. Recording
+advances only as you read, stream or count. Keep up with acquisition to
+avoid overruns. Exiting the context stops USB and finalizes the file.
+
+This path targets one DVXplorer at a time. Indices follow USB enumeration
+order. The Micro discards about 200 ms at open to flush stale USB packets
+from a previous session. Replay assumes a single DVXplorer event stream.
+The Micro was tested on Apple Silicon. Classic DVXplorer hardware, other
+platforms, long recordings and desktop filter chains are unverified.
+
+## Build and release
 
 Use JDK 25, Ant, uv and Python 3.11+ on the build machine. From the repository
 root run `uv run --no-project --python 3.12 pyjaer/packaging/bundle.py`.
@@ -61,38 +122,6 @@ Keep the compiled checkout. The editable installation locates it automatically.
 For a noneditable install set `JAER_HOME` to the checkout root. The lightweight
 source install relies on local Java classes and a JVM. If embedding in an existing JVM,
 start it with the same classpath and `-Djava.awt.headless=true`.
-
-## Python
-
-```python
-from jaer import Camera, devices, replay
-
-print(devices())
-with Camera(0) as camera:
-    camera.start_recording("session.aedat4")  # optional, requires a new file
-    for events in camera.stream(seconds=5):
-        print(len(events), events["t"][0], events["p"].sum())
-
-for events in replay("session.aedat4"):
-    print(events[:3])
-```
-
-Each batch is an independent read-only NumPy snapshot. Fields are `t`
-(unsigned 32-bit jAER microsecond ticks), `x`, `y` (unsigned 16-bit pixel
-coordinates), and `p` (0 off, 1 on). Live ticks can wrap. Playback rebases
-time to the first event. The Python interface returns polarity events only.
-The Java writer saves complete bundles, including available IMU data.
-
-`read()` returns pending events or an empty array. `stream()` skips empty
-batches. `count(seconds)` drains without copying events to Python. Recording
-advances only as you read, stream or count. Keep up with acquisition to
-avoid overruns. Exiting the context stops USB and finalizes the file.
-
-This path targets one DVXplorer at a time. Indices follow USB enumeration
-order. The Micro discards about 200 ms at open to flush stale USB packets
-from a previous session. Replay assumes a single DVXplorer event stream.
-The Micro was tested on Apple Silicon. Classic DVXplorer hardware, other
-platforms, long recordings and desktop filter chains are unverified.
 
 ## Verify
 
